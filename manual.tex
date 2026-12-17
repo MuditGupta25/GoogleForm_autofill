@@ -1,0 +1,291 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% Slightly relax line breaking so inline monospace tokens never overflow
+\setlength{\emergencystretch}{2em}
+
+% Color palette
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{codekeyword}{HTML}{0550AE}
+\definecolor{codestring}{HTML}{0A3069}
+\definecolor{codecomment}{HTML}{57606A}
+\definecolor{accent}{HTML}{1F2328}
+
+% Hyperlink setup
+\hypersetup{
+    colorlinks=true,
+    linkcolor=codekeyword,
+    urlcolor=codekeyword,
+    citecolor=codekeyword,
+    pdftitle={GForms Auto-Filler -- Technical User Manual},
+    pdfauthor={Project Maintainer}
+}
+
+% Header and footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily GForms Auto-Filler}
+\fancyhead[R]{\small\sffamily Technical User Manual v1.0}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Section formatting
+\titleformat{\section}{\large\sffamily\bfseries\color{accent}}{\thesection}{0.8em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\sffamily\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\small\sffamily\bfseries\color{accent}}{\thesubsubsection}{0.5em}{}
+
+% Code listing style
+\lstdefinestyle{techstyle}{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codekeyword}\bfseries,
+    stringstyle=\color{codestring},
+    commentstyle=\color{codecomment}\itshape,
+    breaklines=true,
+    breakatwhitespace=true,
+    showstringspaces=false,
+    tabsize=2,
+    columns=fullflexible,
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    aboveskip=8pt,
+    belowskip=8pt
+}
+\lstset{style=techstyle}
+
+\begin{document}
+
+% Title Block
+\begin{titlepage}
+    \centering
+    \vspace*{3cm}
+    {\Huge\sffamily\bfseries GForms Auto-Filler\par}
+    \vspace{0.8cm}
+    {\Large\sffamily Technical User Manual \& Deployment Guide\par}
+    \vspace{1.2cm}
+    \rule{0.5\textwidth}{0.6pt}\par
+    \vspace{0.8cm}
+    {\large Manifest V3 Chrome Extension $\cdot$ Version 1.0.0\par}
+    \vspace{0.3cm}
+    {\normalsize Automated Form Parsing, Batched LLM Inference, and Safe DOM Injection\par}
+    \vfill
+    {\small\sffamily Documentation Date: December 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Overview}
+\textbf{GForms Auto-Filler} is a client-side Google Chrome extension built on \textbf{Manifest V3}. It extracts structured question data from Google Forms (\path{https://docs.google.com/forms/*}), queries the Groq inference API in controlled batches, and applies the returned responses directly to the DOM.
+
+The extension operates strictly on demand via a keyboard trigger (\texttt{Alt + G}) and requires no external servers, build steps, or background service workers.
+
+\subsection{Core Capabilities}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Multi-Format Question Support:} Parses and populates single-choice radio groups (\texttt{div[role="radio"]}), multi-choice checkbox groups (\texttt{div[role="checkbox"]}), and text-based inputs (short answer, paragraph, fill-in-the-blank, and numerical fields).
+    \item \textbf{Demographic Field Isolation:} Identifies and excludes personal information fields (name, email, roll number, registration number, class, section, date, phone number) using a configurable regular expression (\texttt{DEMOGRAPHIC\_REGEX}).
+    \item \textbf{Deterministic DOM Tagging:} Assigns a sequential \texttt{data-gform-qindex} attribute to each extracted academic question block prior to inference, preventing index misalignment when non-academic fields are skipped.
+    \item \textbf{Dynamic Model Discovery:} Queries \path{GET /openai/v1/models} at runtime to enumerate active models on the account and falls back across prioritized free-tier candidates if a model returns a rate limit or deprecation error.
+    \item \textbf{Batched Execution:} Partitions large forms into chunks of \texttt{BATCH\_SIZE} (default: 20 questions per request) to stay within per-request token and output limits.
+\end{itemize}
+
+\section{Repository Structure}
+The unpacked extension directory contains the following files:
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+\textbf{File} & \textbf{Purpose} \\
+\midrule
+\texttt{manifest.json} & Manifest V3 configuration specifying host permissions (\path{api.groq.com}) and content script injection rules. \\
+\texttt{content.js} & Main execution script handling keybindings, DOM extraction, API orchestration, JSON sanitization, and event dispatching. \\
+\texttt{.gitignore} & Prevents local secrets (\texttt{config.js}, \texttt{.env}), build archives, and editor metadata from being committed. \\
+\texttt{README.md} & High-level project documentation and quick-start instructions. \\
+\texttt{CONTRIBUTING.md} & Guidelines for branching, testing, and submitting pull requests. \\
+\texttt{SECURITY.md} & API key handling rules and vulnerability reporting policy. \\
+\texttt{CHANGELOG.md} & Versioned release history. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Prerequisites and Installation}
+
+\subsection{Requirements}
+\begin{itemize}[leftmargin=1.5em]
+    \item Google Chrome (or any Chromium-based browser supporting Manifest V3).
+    \item A valid Groq API key (prefixed with \texttt{gsk\_}) generated from the GroqCloud Console: \url{https://console.groq.com/keys}.
+\end{itemize}
+
+\subsection{Step-by-Step Setup}
+\begin{enumerate}[leftmargin=1.8em]
+    \item \textbf{Obtain the Source Code:} Clone the repository or place \texttt{manifest.json} and \texttt{content.js} inside a dedicated local folder (e.g., \path{~/GForms-AutoFiller/}).
+    \begin{lstlisting}[language=bash]
+git clone https://github.com/<your-username>/GForms-AutoFiller.git
+cd GForms-AutoFiller
+    \end{lstlisting}
+
+    \item \textbf{Configure the API Key:} Open \texttt{content.js} in any text editor and replace the placeholder string on line~1 with your active Groq API key:
+    \begin{lstlisting}[language=JavaScript]
+const GROQ_API_KEY = "gsk_your_actual_api_key_here";
+    \end{lstlisting}
+
+    \item \textbf{Load the Unpacked Extension:}
+    \begin{enumerate}[label=\alph*.]
+        \item Open Chrome and navigate to \path{chrome://extensions/}.
+        \item Enable the \textbf{Developer mode} toggle in the upper-right corner.
+        \item Click \textbf{Load unpacked} and select the \texttt{GForms-AutoFiller} directory.
+    \end{enumerate}
+
+    \item \textbf{Verify Permissions:} Confirm that the extension card displays \textbf{GForms Auto-Filler (Groq Only)} v1.0 without manifest errors and is enabled.
+\end{enumerate}
+
+\section{Usage Workflow}
+
+\subsection{Execution}
+\begin{enumerate}[leftmargin=1.8em]
+    \item Open a target Google Form whose URL matches \path{https://docs.google.com/forms/*}.
+    \item Open Chrome DevTools (\texttt{Ctrl + Shift + J} on Linux/Windows or \texttt{Cmd + Option + J} on macOS) and select the \textbf{Console} tab to observe execution logs.
+    \item Press \texttt{Alt + G}. The extension will extract all supported academic questions, split them into batches, query Groq, and populate the form.
+    \item Manually complete any skipped identity fields (Name, Email, Roll Number, etc.), review the populated answers, and submit the form.
+\end{enumerate}
+
+\subsection{Expected Console Output}
+During a normal execution on a 100-question form, DevTools logs progress sequentially:
+\begin{lstlisting}
+[GForms Auto-Filler] Groq (Alt+G) triggered!
+[GForms Auto-Filler] Ignored personal field: "Email"
+[GForms Auto-Filler] Extracted 100 academic questions.
+[GForms Auto-Filler] Solving batch 1 of 5...
+[Groq] Trying model: openai/gpt-oss-120b
+...
+[GForms Auto-Filler] Successfully filled form using Groq!
+\end{lstlisting}
+
+\section{Internal Architecture}
+The extension runs entirely inside the Google Forms page context as an injected content script (\texttt{content.js}). There is no background service worker, popup UI, or external proxy; network requests to Groq are executed directly from the browser using the host permission declared in \texttt{manifest.json}.
+
+\subsection{Execution Pipeline}
+When the user presses \texttt{Alt + G}, the script executes a five-stage synchronous/asynchronous pipeline:
+\begin{enumerate}[leftmargin=1.8em]
+    \item \textbf{Trigger Interception:} A global \texttt{keydown} listener checks \texttt{event.altKey} alongside \texttt{event.code === 'KeyG'} (with a lowercase \texttt{event.key} fallback) and it also calls \texttt{event.preventDefault()} to suppress default browser shortcuts.
+    \item \textbf{DOM Extraction \& Tagging:} \texttt{extractQuestions()} scans all question blocks, filters out demographic fields, classifies input types, and stamps each retained DOM node with a deterministic \texttt{data-gform-qindex}.
+    \item \textbf{Batch Partitioning:} The extracted question array is sliced sequentially into chunks of \texttt{BATCH\_SIZE} (20 items). Batches are processed serially in an \texttt{async}/\texttt{await} loop so API calls never flood per-second concurrency limits.
+    \item \textbf{Inference \& Sanitization:} Each batch is sent to \texttt{fetchAnswersFromGroq()}, which discovers available models, executes the prompt with \texttt{temperature: 0.0}, strips reasoning tags and Markdown fences, and parses the strict JSON response.
+    \item \textbf{DOM Injection:} Once all batches complete, the aggregated answer array is passed to \texttt{fillAnswers()}, which maps each answer back to its tagged DOM element and dispatches synthetic browser events.
+\end{enumerate}
+
+\subsection{DOM Extraction and Deterministic Tagging}
+Google Forms renders each question inside a container element matching the CSS selector \texttt{.geS5n}. Early versions indexed answers directly against the NodeList returned by \texttt{document.querySelectorAll('.geS5n')}. However, skipping personal fields (such as Email at DOM position~0) shifted every subsequent answer by one or more positions, causing silent mismatches.
+
+To guarantee index integrity, \texttt{extractQuestions()} implements a two-step tagging mechanism:
+\begin{enumerate}[leftmargin=1.8em]
+    \item \textbf{Idempotent Cleanup:} All existing \texttt{data-gform-qindex} attributes are removed from every \texttt{.geS5n} block prior to extraction so re-running \texttt{Alt + G} never leaves stale indices.
+    \item \textbf{Heading Normalization \& Filtering:} For each block, the heading element (\texttt{[role="heading"]}) is read, trimmed, and stripped of any trailing required-field asterisk (\texttt{*}). Both the full heading and its first line are tested against \texttt{DEMOGRAPHIC\_REGEX}. Matching blocks are logged to the console and skipped without assigning an index.
+    \item \textbf{Input Classification:} Retained blocks are inspected in priority order:
+    \begin{itemize}[leftmargin=1.5em]
+        \item \texttt{single}: Presence of \texttt{div[role="radio"]} elements. Option labels are extracted from \texttt{data-value} with \texttt{innerText} as fallback.
+        \item \texttt{multiple}: Presence of \texttt{div[role="checkbox"]} elements. Option labels follow the same extraction rule.
+        \item \texttt{text}: Presence of \texttt{input[type="text"]} (excluding ``Other'' option inputs via \texttt{:not([aria-label*="other"])}) or \texttt{textarea.KHfeUd}.
+    \end{itemize}
+    \item \textbf{Attribute Stamping:} Valid blocks receive \texttt{block.setAttribute('data-gform-qindex', qIndex)} where \texttt{qIndex} equals the item's zero-based index in the serialized payload sent to Groq.
+\end{enumerate}
+
+\subsection{Dynamic Model Discovery and Fallback Loop}
+Groq periodically rotates, rate-limits, or deprecates free-tier models. Rather than hard-coding a single endpoint, \texttt{fetchAnswersFromGroq()} constructs a deduplicated candidate list at runtime:
+\begin{enumerate}[leftmargin=1.8em]
+    \item Queries \path{GET https://api.groq.com/openai/v1/models} with the user's Bearer token to retrieve all currently active model IDs.
+    \item Merges prioritized defaults (openai/gpt-oss-120b, openai/gpt-oss-20b, qwen/qwen3.8-27b) ahead of the dynamically discovered list using a \texttt{Set} to eliminate duplicates.
+    \item Filters out non-text endpoints whose IDs contain \texttt{whisper} (audio transcription), \texttt{guard} (moderation), or \texttt{orpheus} (TTS).
+    \item Iterates through the candidate list sequentially. If a request returns a non-2xx HTTP status (e.g., 404 decommissioned, 429 rate-limited, or 503 overloaded) or produces invalid JSON, the error is logged as a warning and execution immediately advances to the next candidate model.
+\end{enumerate}
+
+\subsection{Prompt Contract and JSON Sanitization}
+The \texttt{getPrompt()} function instructs the model to return a raw JSON array matching the exact \texttt{index} values stamped onto the DOM, using \texttt{selectedOptions} for choice questions and \texttt{textAnswer} for text inputs. Because certain reasoning models emit chain-of-thought blocks or Markdown formatting even when instructed not to, \texttt{cleanJSONText()} performs two regex passes before calling \texttt{JSON.parse()}:
+\begin{itemize}[leftmargin=1.5em]
+    \item Strips \texttt{<think>[\textbackslash s\textbackslash S]*?</think>} blocks emitted by reasoning-capable models.
+    \item Strips opening and closing Markdown code fences (\verb|```json| and \verb|```|).
+\end{itemize}
+
+\subsection{Synthetic Event Dispatching}
+Google Forms relies on a reactive client-side state store rather than native HTML form serialization. Simply mutating DOM attributes or \texttt{value} properties leaves the internal submission state unchanged. \texttt{fillAnswers()} locates each target block via \texttt{.geS5n[data-gform-qindex="\$\{ans.index\}"]} and applies changes using synthetic events:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Choice Inputs (\texttt{toggleItem}):} Compares each option's normalized text against the returned \texttt{selectedOptions} array (using exact or substring match). Only when the current \texttt{aria-checked} state disagrees with the desired state does it dispatch a full pointer sequence (\texttt{mousedown} $\rightarrow$ \texttt{mouseup} $\rightarrow$ \texttt{click}) followed by native \texttt{item.click()}. This prevents accidentally toggling off an already-correct option on repeated runs.
+    \item \textbf{Text Inputs:} Assigns \texttt{input.value = ans.textAnswer} and dispatches bubbling \texttt{input}, \texttt{change}, and \texttt{blur} events so Google Forms' state listeners capture and persist the entered text.
+\end{itemize}
+
+\section{Configuration Parameters}
+The following constants inside \texttt{content.js} can be modified to adapt the extension to different forms or accounts. After any edit, click \textbf{Reload} on the extension card in \path{chrome://extensions/} and refresh the Google Form tab (\texttt{F5}).
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Description} \\
+\midrule
+\texttt{GROQ\_API\_KEY} & Placeholder & Bearer token used for \texttt{Authorization} headers on Groq API calls. \\
+\texttt{BATCH\_SIZE} & \texttt{20} & Number of questions packaged per API request. Lower this if responses truncate or hit JSON parse errors. \\
+\texttt{DEMOGRAPHIC\_REGEX} & Pattern & Case-insensitive regex matching personal info headings to skip. \\
+\texttt{primaryModels} & 3 models & Ordered list of Groq model IDs attempted prior to remaining dynamic models. \\
+\texttt{temperature} & \texttt{0.0} & Set to zero for deterministic output formatting. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Rate Limits and Capacity}
+A 100-question form with \texttt{BATCH\_SIZE = 20} requires $100 / 20 = 5$ API requests. Each batch consumes approximately 1{,}200 total tokens (input prompt plus JSON output), or roughly 6{,}000 tokens per 100-question exam.
+
+On Groq's free tier, capacity is bounded by whichever limit is reached first: \textbf{Requests Per Minute (RPM)}, \textbf{Requests Per Day (RPD)}, or \textbf{Tokens Per Day (TPD)}. For large-scale usage, TPD is typically the binding constraint. If a model returns HTTP~429, the script automatically falls back to the next candidate in the model list.
+
+\section{Troubleshooting}
+
+\begin{table}[h]
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}p{0.28\textwidth} X@{}}
+\toprule
+\textbf{Symptom / Error} & \textbf{Resolution} \\
+\midrule
+Nothing happens on \texttt{Alt + G} & Verify the extension is enabled in \path{chrome://extensions/}, click \textbf{Reload}, and refresh the form tab (\texttt{F5}). Ensure the URL starts with \path{https://docs.google.com/forms/}. \\
+\texttt{401 Unauthorized} & Confirm \texttt{GROQ\_API\_KEY} starts with \texttt{gsk\_}, has no leading/trailing spaces, and has not been revoked in GroqCloud. \\
+\texttt{404 Not Found} / decommissioned model & The script skips retired models automatically. Ensure \texttt{primaryModels} reflects currently supported IDs. \\
+\texttt{JSON.parse} syntax error & Reduce \texttt{BATCH\_SIZE} from \texttt{20} to \texttt{10} to prevent output truncation on long question sets. \\
+Form reports success but stays blank & Ensure \texttt{data-gform-qindex} tagging is intact in \texttt{content.js} and that the form uses standard \texttt{.geS5n} blocks. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Security and Repository Hygiene}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Never Commit Credentials:} Replace your real API key with \texttt{"YOUR\_GROQ\_API\_KEY\_HERE"} before staging changes with Git. Automated secret scanners detect and revoke exposed \texttt{gsk\_} keys rapidly.
+    \item \textbf{Key Rotation:} If a key is accidentally pushed to a remote repository, revoke it immediately in the GroqCloud Console and generate a replacement.
+    \item \textbf{Minimal Permissions:} Keep \texttt{manifest.json} restricted to:
+    \begin{lstlisting}[language=JavaScript]
+"host_permissions": ["https://api.groq.com/*"]
+    \end{lstlisting}
+    and limit content script matches to \path{https://docs.google.com/forms/*}.
+\end{itemize}
+
+\section{License and Responsible Use}
+This software is provided for educational, testing, and automation research purposes. Users are responsible for complying with institutional policies, applicable laws, and Google's Terms of Service.
+
+\end{document}

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "GForms Auto-Filler",
+  "version": "1.0",
+  "description": "Auto-fills Google Forms using Groq API (Alt+G). Skips personal info fields.",
+  "permissions": [],
+  "host_permissions": [
+    "https://api.groq.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://docs.google.com/forms/*"
+      ],
+      "js": ["content.js"]
+    }
+  ]
+}
