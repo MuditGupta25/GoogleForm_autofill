@@ -1,6 +1,6 @@
 # GForms Auto-Filler (Groq Edition)
 
-A lightweight, client-side Chrome extension (Manifest V3) that extracts questions from Google Forms, queries the [Groq API](https://console.groq.com/) in controlled batches, and populates the DOM using synthetic browser events. Press **`Alt + G`** on any Google Form to run it on demand while automatically skipping personal information fields.
+A lightweight, client-side Chrome extension (Manifest V3) that extracts questions from Google Forms, queries the [Groq API](https://console.groq.com/) in controlled batches, and populates the DOM using synthetic browser events. Press **`Alt + G`** on any Google Form to run it on demand while automatically skipping personal information fields. If you like this, star this repository.
 
 For a full technical breakdown of the architecture, event dispatching, and troubleshooting, see [`manual.tex`](manual.tex) (or compile it to PDF).
 
@@ -26,3 +26,13 @@ GForms-AutoFiller/
 ├── CHANGELOG.md      # Version history
 ├── LICENSE           # MIT License
 └── .gitignore        # Ignored local secrets, archives, and editor files
+```
+
+## Security & Responsible Use
+
+- Never commit real gsk_ API keys to version control; revoke any exposed key immediately in GroqCloud.
+- Provided for educational, testing, and automation research purposes. Users are responsible for complying with institutional policies, applicable laws, and Google's Terms of Service.
+
+## License
+
+Licensed under the **MIT License**.
